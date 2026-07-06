@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <title>Search - BOOK STORE</title>
+</head>
+
+<body>
+  <div class="headerContainer">
+    <div class="header">
+      <a href="{{ url_for('index') }}" class="logo">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="logo" />
+      </a>
+      <div class="headerLinks">
+        <a href="{{ url_for('index') }}">Home</a>
+        {% if session.user_id %}
+          {% if session.user_type == 'admin' %}
+            <button class="btn" onclick="window.location.href='{{ url_for('admin_dashboard') }}'">Admin</button>
+          {% else %}
+            <a href="{{ url_for('panier') }}">Panier</a>
+            <a href="{{ url_for('profil') }}">Profil</a>
+          {% endif %}
+          <button class="btn" onclick="window.location.href='{{ url_for('deconnexion') }}'">Déconnexion</button>
+        {% else %}
+          <button class="btn" onclick="window.location.href='{{ url_for('connexion') }}'">Sign In</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="popup-overlay" id="popupOverlay"></div>
+        <div class="popup-notification {{ category }}" id="popupNotification">
+          <button class="close-btn" onclick="closePopup()">&times;</button>
+          <p>{{ message }}</p>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div class="landingPageContainer">
+    <div class="landingPage">
+      <div class="leftSide">
+        <p class="welcome">Search our collection</p>
+        <h1 class="slogan">Find your perfect book</h1>
+        <p class="description">🔍 Discover books by title or author</p>
+        <div class="searchBar">
+          <input type="text" id="searchInput" placeholder="Search a book" value="{{ terme }}" />
+          <button class="btn searchBtn" onclick="rechercher()">Search</button>
+        </div>
+      </div>
+      <div class="imageContainer">
+        <img src="{{ url_for('static', filename='images/50.jpg') }}" alt="Search" />
+      </div>
+    </div>
+  </div>
+
+  <div style="max-width: 1300px; margin: 40px auto; padding: 0 16px;">
+    {% if terme %}
+      <div class="sectionHeader">
+        <span>Results</span>
+        <h1>Search Results for "{{ terme }}"</h1>
+      </div>
+
+      {% if resultats %}
+        <div class="trendingGrid">
+          {% for livre in resultats %}
+          <div class="card">
+            <div class="cardImg">
+            </div>
+            <div class="cardInfo">
+              <p class="genre">{{ livre.genre }}</p>
+              <h3>{{ livre.titre }}</h3>
+              <p style="font-size: 13px; color: #777; margin: 4px 0;">{{ livre.auteur }}</p>
+              <p class="price">${{ "%.2f"|format(livre.prix) }}</p>
+              <div class="stars">⭐⭐⭐⭐☆</div>
+              {% if livre.stock > 0 %}
+                <p style="font-size: 12px; color: green; margin: 4px 0;">In Stock: {{ livre.stock }}</p>
+                {% if session.user_id and session.user_type == 'utilisateur' %}
+                  <button class="btn buyBtn" onclick="window.location.href='{{ url_for('ajouter_panier', livre_id=livre.id) }}'">Buy Now</button>
+                {% else %}
+                  <button class="btn buyBtn" onclick="window.location.href='{{ url_for('connexion') }}'">Buy Now</button>
+                {% endif %}
+              {% else %}
+                <p style="font-size: 12px; color: red; margin: 4px 0;">Out of Stock</p>
+                <button class="btn buyBtn" style="background: #ccc; cursor: not-allowed;" disabled>Buy Now</button>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div style="text-align: center; padding: 60px 20px;">
+          <h2 style="color: #777; font-size: 24px; margin-bottom: 10px;">😔 No results found</h2>
+          <p style="color: #999;">Try searching with different keywords</p>
+          <button class="btn" onclick="window.location.href='{{ url_for('index') }}'" style="margin-top: 20px;">
+            Back to Home
+          </button>
+        </div>
+      {% endif %}
+    {% else %}
+      <div style="text-align: center; padding: 60px 20px;">
+        <h2 style="color: #777;">Enter a search term above</h2>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="footerContainer">
+    <div class="footer">
+      <p>&copy; 2025 Book Store. All rights reserved.</p>
+      <div class="footerLinks">
+        <a href="#">Privacy Policy</a> |
+        <a href="#">Terms</a> |
+        <a href="#">About Us</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function closePopup() {
+      const popup = document.getElementById('popupNotification');
+      const overlay = document.getElementById('popupOverlay');
+      if (popup) popup.remove();
+      if (overlay) overlay.remove();
+    }
+
+    // Auto-close popup after 1 second (for server-side flash messages)
+    window.addEventListener('DOMContentLoaded', function() {
+      const popup = document.getElementById('popupNotification');
+      if (popup) {
+        setTimeout(closePopup, 1000);
+      }
+    });
+
+    // Close popup when clicking overlay
+    const overlay = document.getElementById('popupOverlay');
+    if (overlay) {
+      overlay.addEventListener('click', closePopup);
+    }
+
+    // Prevent scroll to top when popup appears
+    if (window.location.hash === '') {
+      history.scrollRestoration = 'manual';
+    }
+
+    function rechercher() {
+      var terme = document.getElementById('searchInput').value;
+      if (terme.trim()) {
+        window.location.href = '{{ url_for("recherche") }}?q=' + encodeURIComponent(terme);
+      }
+    }
+    document.getElementById('searchInput').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        rechercher();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <title>Inscription - BOOK STORE</title>
+</head>
+
+<body>
+  <div class="headerContainer">
+    <div class="header">
+      <a href="{{ url_for('index') }}" class="logo">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="logo" />
+      </a>
+      <div class="headerLinks">
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="{{ url_for('connexion') }}">Connexion</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="landingPageContainer">
+    <div class="landingPage">
+      <div class="leftSide">
+        <h1 class="slogan">Créer un compte</h1>
+        <p class="description">Rejoignez notre communauté de lecteurs</p>
+      </div>
+      <div class="imageContainer">
+        <img src="{{ url_for('static', filename='images/50.jpg') }}" alt="Inscription" />
+      </div>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="popup-overlay" id="popupOverlay"></div>
+        <div class="popup-notification {{ category }}" id="popupNotification">
+          <button class="close-btn" onclick="closePopup()">&times;</button>
+          <p>{{ message }}</p>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div class="formContainer">
+    <form method="POST" action="{{ url_for('inscription') }}">
+      <h2>Inscription</h2>
+      <input type="text" name="nom" placeholder="Votre nom complet" required />
+      <input type="email" name="email" placeholder="Votre email" required />
+      <input type="password" name="mot_de_passe" placeholder="Mot de passe" required />
+      <button type="submit" class="btn">S'inscrire</button>
+      <p style="text-align: center; margin-top: 12px; font-size: 14px;">
+        Déjà inscrit? <a href="{{ url_for('connexion') }}" style="color: var(--primary); text-decoration: none; font-weight: 600;">Se connecter</a>
+      </p>
+    </form>
+  </div>
+
+  <div class="footerContainer">
+    <div class="footer">
+      <p>&copy; 2025 Book Store. Tous droits réservés.</p>
+    </div>
+  </div>
+
+  <script>
+    function closePopup() {
+      const popup = document.getElementById('popupNotification');
+      const overlay = document.getElementById('popupOverlay');
+      if (popup) popup.remove();
+      if (overlay) overlay.remove();
+    }
+
+    // Auto-close popup after 1 second (for server-side flash messages)
+    window.addEventListener('DOMContentLoaded', function() {
+      const popup = document.getElementById('popupNotification');
+      if (popup) {
+        setTimeout(closePopup, 1000);
+      }
+    });
+
+    // Close popup when clicking overlay
+    const overlay = document.getElementById('popupOverlay');
+    if (overlay) {
+      overlay.addEventListener('click', closePopup);
+    }
+
+    // Prevent scroll to top when popup appears
+    if (window.location.hash === '') {
+      history.scrollRestoration = 'manual';
+    }
+  </script>
+</body>
+</html>

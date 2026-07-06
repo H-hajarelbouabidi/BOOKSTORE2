@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <title>Profile - BOOK STORE</title>
+</head>
+
+<body>
+  <div class="headerContainer">
+    <div class="header">
+      <a href="{{ url_for('index') }}" class="logo">
+        <img src="{{ url_for('static', filename='images/22.png') }}" alt="logo" />
+      </a>
+      <div class="headerLinks">
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="{{ url_for('panier') }}">Cart</a>
+        <a href="{{ url_for('profil') }}">Profile</a>
+        <button class="btn" onclick="window.location.href='{{ url_for('deconnexion') }}'">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="landingPageContainer">
+    <div class="landingPage">
+      <div class="leftSide">
+        <p class="welcome">Welcome back</p>
+        <h1 class="slogan">Your Profile</h1>
+        <p class="description">👤 Manage your account and orders</p>
+      </div>
+      <div class="imageContainer">
+        <img src="{{ url_for('static', filename='images/50.jpg') }}" alt="Profile" />
+      </div>
+    </div>
+  </div>
+
+  <div style="max-width: 1000px; margin: 40px auto; padding: 0 16px;">
+    <div style="background: #fff; padding: 40px; border-radius: 16px; box-shadow: 0 6px 20px rgba(0,0,0,0.06);">
+      <h2 style="color: var(--primary); margin-bottom: 30px; font-size: 28px;">Personal Information</h2>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 25px; margin-bottom: 40px;">
+        <div style="padding: 20px; background: var(--secondary); border-radius: 12px;">
+          <p style="color: #777; font-size: 13px; margin: 0; text-transform: uppercase; letter-spacing: 1px;">Name</p>
+          <p style="font-size: 20px; font-weight: 600; margin: 8px 0 0 0; color: var(--text-dark);">{{ user.nom }}</p>
+        </div>
+
+        <div style="padding: 20px; background: var(--secondary); border-radius: 12px;">
+          <p style="color: #777; font-size: 13px; margin: 0; text-transform: uppercase; letter-spacing: 1px;">Email</p>
+          <p style="font-size: 20px; font-weight: 600; margin: 8px 0 0 0; color: var(--text-dark);">{{ user.email }}</p>
+        </div>
+
+        <div style="padding: 20px; background: var(--secondary); border-radius: 12px;">
+          <p style="color: #777; font-size: 13px; margin: 0; text-transform: uppercase; letter-spacing: 1px;">Member Since</p>
+          <p style="font-size: 20px; font-weight: 600; margin: 8px 0 0 0; color: var(--text-dark);">{{ user.date_inscription.strftime('%B %d, %Y') }}</p>
+        </div>
+      </div>
+
+      <div style="margin-top: 50px; padding-top: 30px; border-top: 2px solid #f0f0f0;">
+        <h3 style="color: var(--primary); margin-bottom: 25px; font-size: 24px;">📦 Order History</h3>
+
+        {% if user.commandes %}
+          <div style="display: grid; gap: 15px;">
+            {% for commande in user.commandes %}
+              <div style="padding: 20px; background: var(--secondary); border-radius: 12px; border-left: 4px solid var(--primary);">
+                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px;">
+                  <div>
+                    <h4 style="margin: 0 0 5px 0; color: var(--text-dark); font-size: 18px;">Order #{{ commande.id }}</h4>
+                    <p style="margin: 0; font-size: 14px; color: #777;">
+                      {{ commande.liste_livres|length }} book(s)
+                    </p>
+                  </div>
+                  <span style="padding: 6px 15px; background: #28a745; color: white; border-radius: 20px; font-size: 13px; font-weight: 600; text-transform: uppercase;">
+                    {{ commande.statut }}
+                  </span>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 15px; font-size: 14px;">
+                  <div>
+                    <span style="color: #777;">Order Date:</span>
+                    <strong>{{ commande.date_commande.strftime('%d/%m/%Y') }}</strong>
+                  </div>
+                  <div>
+                    <span style="color: #777;">Total:</span>
+                    <strong style="color: var(--accent);">${{ "%.2f"|format(commande.montant_total) }}</strong>
+                  </div>
+                </div>
+
+                <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #ddd;">
+                  <p style="margin: 0 0 8px 0; font-size: 13px; color: #777; font-weight: 600;">ITEMS:</p>
+                  {% for item in commande.liste_livres %}
+                    <p style="margin: 4px 0; font-size: 13px; color: #555;">
+                      • {{ item.livre.titre }} (x{{ item.quantite }}) - ${{ "%.2f"|format(item.livre.prix * item.quantite) }}
+                    </p>
+                  {% endfor %}
+                </div>
+
+                <button onclick="window.location.href='{{ url_for('confirmation_commande', commande_id=commande.id) }}'"
+                        style="margin-top: 15px; padding: 8px 16px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;">
+                  View Details
+                </button>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div style="text-align: center; padding: 40px; background: var(--secondary); border-radius: 12px;">
+            <p style="color: #777; font-size: 16px; margin: 0;">No orders yet</p>
+            <p style="color: #999; font-size: 14px; margin: 10px 0 20px 0;">Start shopping to see your orders here!</p>
+            <button class="btn" onclick="window.location.href='{{ url_for('index') }}'" style="padding: 10px 20px;">
+              Browse Books
+            </button>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="footerContainer">
+    <div class="footer">
+      <p>&copy; 2025 Book Store. All rights reserved.</p>
+      <div class="footerLinks">
+        <a href="#">Privacy Policy</a> |
+        <a href="#">Terms</a> |
+        <a href="#">About Us</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

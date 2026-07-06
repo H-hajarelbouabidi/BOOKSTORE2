@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <title>Confirmation - BOOK STORE</title>
+</head>
+
+<body>
+  <div class="headerContainer">
+    <div class="header">
+      <a href="{{ url_for('index') }}" class="logo">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="logo" />
+      </a>
+      <div class="headerLinks">
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="{{ url_for('profil') }}">Profil</a>
+        <button class="btn" onclick="window.location.href='{{ url_for('deconnexion') }}'">Déconnexion</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="max-width: 800px; margin: 60px auto; padding: 0 16px;">
+    <div style="background: #fff; padding: 50px; border-radius: 16px; box-shadow: 0 6px 20px rgba(0,0,0,0.06); text-align: center;">
+
+      <!-- Icône de succès -->
+      <div style="width: 100px; height: 100px; margin: 0 auto 30px; background: #d4edda; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+        <span style="font-size: 50px;">✓</span>
+      </div>
+
+      <h1 style="color: #28a745; margin-bottom: 15px; font-size: 32px;">Commande confirmée !</h1>
+      <p style="color: #777; font-size: 18px; margin-bottom: 30px;">Merci pour votre achat</p>
+
+      <div style="background: var(--secondary); padding: 25px; border-radius: 12px; margin-bottom: 30px; text-align: left;">
+        <h3 style="color: var(--primary); margin-bottom: 20px; font-size: 20px;">Détails de la commande</h3>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+          <div>
+            <p style="margin: 0; font-size: 13px; color: #777; text-transform: uppercase;">Numéro de commande</p>
+            <p style="margin: 5px 0 0 0; font-size: 18px; font-weight: 700; color: var(--text-dark);">#{{ commande.id }}</p>
+          </div>
+          <div>
+            <p style="margin: 0; font-size: 13px; color: #777; text-transform: uppercase;">Date</p>
+            <p style="margin: 5px 0 0 0; font-size: 18px; font-weight: 700; color: var(--text-dark);">{{ commande.date_commande.strftime('%d/%m/%Y') }}</p>
+          </div>
+        </div>
+
+        <div style="padding: 20px; background: #fff; border-radius: 8px; margin-bottom: 20px;">
+          <h4 style="margin: 0 0 15px 0; font-size: 16px; color: var(--text-dark);">Articles commandés</h4>
+          {% for item in commande.liste_livres %}
+          <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f0f0f0;">
+            <div>
+              <p style="margin: 0; font-weight: 600; color: var(--text-dark);">{{ item.livre.titre }}</p>
+              <p style="margin: 5px 0 0 0; font-size: 13px; color: #777;">Quantité: {{ item.quantite }}</p>
+              {% if item.livre.discount_percentage > 0 %}
+                <p style="margin: 5px 0 0 0; font-size: 12px; color: #ff6b6b;">Remise: -{{ item.livre.discount_percentage }}%</p>
+              {% endif %}
+            </div>
+            <p style="margin: 0; font-weight: 600; color: var(--accent);">${{ "%.2f"|format(item.livre.prix_avec_remise() * item.quantite) }}</p>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div style="display: flex; justify-content: space-between; padding-top: 15px; border-top: 2px solid var(--primary);">
+          <span style="font-size: 20px; font-weight: 700;">Total</span>
+          <span style="font-size: 24px; font-weight: 700; color: var(--primary);">${{ "%.2f"|format(commande.montant_total) }}</span>
+        </div>
+      </div>
+
+      <!-- Informations de livraison -->
+      <div style="background: #e3f2fd; padding: 20px; border-radius: 12px; margin-bottom: 30px; text-align: left;">
+        <h4 style="margin: 0 0 15px 0; font-size: 16px; color: var(--primary);">📦 Adresse de livraison</h4>
+        <p style="margin: 0; line-height: 1.8; color: var(--text-dark);">
+          <strong>{{ commande.info_livraison.nom_complet }}</strong><br/>
+          {{ commande.info_livraison.adresse }}<br/>
+          {{ commande.info_livraison.code_postal }} {{ commande.info_livraison.ville }}<br/>
+          Tél: {{ commande.info_livraison.telephone }}
+        </p>
+        {% if commande.info_livraison.notes %}
+        <p style="margin: 10px 0 0 0; padding-top: 10px; border-top: 1px solid #bbdefb; font-size: 14px; color: #555;">
+          <strong>Notes:</strong> {{ commande.info_livraison.notes }}
+        </p>
+        {% endif %}
+      </div>
+
+      <div style="padding: 20px; background: #fff3cd; border-radius: 8px; margin-bottom: 30px;">
+        <p style="margin: 0; color: #856404; font-size: 14px;">
+          📧 Un email de confirmation a été envoyé à votre adresse.<br/>
+          Vos livres seront livrés sous 3-5 jours ouvrés.
+        </p>
+      </div>
+
+      <div style="display: flex; gap: 15px; justify-content: center;">
+        <button class="btn" onclick="window.location.href='{{ url_for('index') }}'" style="padding: 12px 30px;">
+          Continuer mes achats
+        </button>
+        <button class="btn" onclick="window.location.href='{{ url_for('profil') }}'" style="padding: 12px 30px; background: #777;">
+          Voir mon profil
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footerContainer">
+    <div class="footer">
+      <p>&copy; 2025 Book Store. All rights reserved.</p>
+      <div class="footerLinks">
+        <a href="#">Privacy Policy</a> |
+        <a href="#">Terms</a> |
+        <a href="#">About Us</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

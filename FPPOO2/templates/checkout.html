@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <title>Checkout - BOOK STORE</title>
+</head>
+
+<body>
+  <div class="headerContainer">
+    <div class="header">
+      <a href="{{ url_for('index') }}" class="logo">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="logo" />
+      </a>
+      <div class="headerLinks">
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="{{ url_for('panier') }}">Cart</a>
+        <a href="{{ url_for('profil') }}">Profile</a>
+        <button class="btn" onclick="window.location.href='{{ url_for('deconnexion') }}'">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="landingPageContainer">
+    <div class="landingPage">
+      <div class="leftSide">
+        <p class="welcome">Checkout</p>
+        <h1 class="slogan">Complete Your Order</h1>
+        <p class="description">📦 Enter delivery information</p>
+      </div>
+      <div class="imageContainer">
+        <img src="{{ url_for('static', filename='images/50.jpg') }}" alt="Checkout" />
+      </div>
+    </div>
+  </div>
+
+  <div style="max-width: 1200px; margin: 40px auto; padding: 0 16px;">
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+
+      <!-- Formulaire de livraison -->
+      <div style="background: #fff; padding: 30px; border-radius: 16px; box-shadow: 0 6px 20px rgba(0,0,0,0.06);">
+        <h2 style="color: var(--primary); margin-bottom: 25px;">Shipping Information</h2>
+
+        <form method="POST" action="{{ url_for('checkout') }}">
+          <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px; color: #777; font-size: 14px;">Full Name *</label>
+            <input type="text" name="nom_complet" placeholder="John Doe" required
+                   style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;" />
+          </div>
+
+          <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px; color: #777; font-size: 14px;">Address *</label>
+            <input type="text" name="adresse" placeholder="123 Main Street" required
+                   style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;" />
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+            <div>
+              <label style="display: block; margin-bottom: 5px; color: #777; font-size: 14px;">City *</label>
+              <input type="text" name="ville" placeholder="New York" required
+                     style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;" />
+            </div>
+            <div>
+              <label style="display: block; margin-bottom: 5px; color: #777; font-size: 14px;">Postal Code *</label>
+              <input type="text" name="code_postal" placeholder="10001" required
+                     style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;" />
+            </div>
+          </div>
+
+          <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px; color: #777; font-size: 14px;">Phone *</label>
+            <input type="tel" name="telephone" placeholder="+1 234 567 8900" required
+                   style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;" />
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <label style="display: block; margin-bottom: 5px; color: #777; font-size: 14px;">Delivery Notes (Optional)</label>
+            <textarea name="notes" placeholder="Special delivery instructions..." rows="3"
+                      style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; resize: vertical;"></textarea>
+          </div>
+
+          <button type="submit" class="btn" style="width: 100%; padding: 15px; font-size: 16px; text-transform: uppercase; letter-spacing: 1px;">
+            Confirm Order
+          </button>
+        </form>
+      </div>
+
+      <!-- Résumé de la commande -->
+      <div>
+        <div style="background: #fff; padding: 30px; border-radius: 16px; box-shadow: 0 6px 20px rgba(0,0,0,0.06); position: sticky; top: 100px;">
+          <h2 style="color: var(--primary); margin-bottom: 25px;">Order Summary</h2>
+
+          {% set total = namespace(value=0) %}
+          {% for item in panier %}
+            {% set total.value = total.value + (item.livre.prix_avec_remise() * item.quantite) %}
+            <div style="display: flex; gap: 15px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid #f0f0f0;">
+              <img src="{{ url_for('static', filename='images/' + item.livre.image) }}" alt="{{ item.livre.titre }}"
+                   style="width: 60px; height: 80px; object-fit: cover; border-radius: 8px;" />
+              <div style="flex: 1;">
+                <h4 style="margin: 0 0 5px 0; font-size: 15px; color: var(--text-dark);">{{ item.livre.titre }}</h4>
+                <p style="margin: 0; font-size: 13px; color: #777;">{{ item.livre.auteur }}</p>
+                <p style="margin: 5px 0 0 0; font-size: 14px; color: var(--primary); font-weight: 600;">
+                  {% if item.livre.discount_percentage > 0 %}
+                    <span style="text-decoration: line-through; color: #999;">${{ "%.2f"|format(item.livre.prix) }}</span>
+                    ${{ "%.2f"|format(item.livre.prix_avec_remise()) }} × {{ item.quantite }}
+                    <span style="color: #ff6b6b;">(-{{ item.livre.discount_percentage }}%)</span>
+                  {% else %}
+                    ${{ "%.2f"|format(item.livre.prix) }} × {{ item.quantite }}
+                  {% endif %}
+                </p>
+              </div>
+              <div style="text-align: right;">
+                <p style="margin: 0; font-size: 16px; font-weight: 700; color: var(--accent);">
+                  ${{ "%.2f"|format(item.livre.prix_avec_remise() * item.quantite) }}
+                </p>
+              </div>
+            </div>
+          {% endfor %}
+
+          <div style="margin-top: 25px; padding-top: 20px; border-top: 2px solid var(--primary);">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+              <span style="color: #777;">Subtotal:</span>
+              <span style="font-weight: 600;">${{ "%.2f"|format(total.value) }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+              <span style="color: #777;">Shipping:</span>
+              <span style="font-weight: 600; color: green;">FREE</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee;">
+              <span style="font-size: 20px; font-weight: 700;">Total:</span>
+              <span style="font-size: 24px; font-weight: 700; color: var(--primary);">${{ "%.2f"|format(total.value) }}</span>
+            </div>
+          </div>
+
+          <div style="margin-top: 20px; padding: 15px; background: #e3f2fd; border-radius: 8px;">
+            <p style="margin: 0; font-size: 13px; color: #1976d2; text-align: center;">
+              🔒 Secure payment • 📦 Free delivery • ↩️ 30-day return
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footerContainer">
+    <div class="footer">
+      <p>&copy; 2025 Book Store. All rights reserved.</p>
+      <div class="footerLinks">
+        <a href="#">Privacy Policy</a> |
+        <a href="#">Terms</a> |
+        <a href="#">About Us</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

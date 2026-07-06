@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <title>BOOK STORE</title>
+</head>
+
+<body>
+  <div class="headerContainer">
+    <div class="header">
+      <a href="{{ url_for('index') }}" class="logo">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="logo" />
+      </a>
+      <div class="headerLinks">
+        <a href="{{ url_for('index') }}">Home</a>
+        {% if session.user_id %}
+          {% if session.user_type == 'admin' %}
+            <button class="btn" onclick="window.location.href='{{ url_for('admin_dashboard') }}'">Admin</button>
+          {% else %}
+            <a href="{{ url_for('panier') }}">Panier</a>
+            <a href="{{ url_for('profil') }}">Profil</a>
+          {% endif %}
+          <button class="btn" onclick="window.location.href='{{ url_for('deconnexion') }}'">Déconnexion</button>
+        {% else %}
+          <button class="btn" onclick="window.location.href='{{ url_for('connexion') }}'">Sign In</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="popup-overlay" id="popupOverlay"></div>
+        <div class="popup-notification {{ category }}" id="popupNotification">
+          <button class="close-btn" onclick="closePopup()">&times;</button>
+          <p>{{ message }}</p>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div class="landingPageContainer">
+    <div class="landingPage">
+      <div class="leftSide">
+        <p class="welcome">Welcome to our library</p>
+        <h1 class="slogan">Discover your next adventure</h1>
+        <p class="description">📚 A book is a dream you hold in your hands.</p>
+        <div class="searchBar">
+          <input type="text" id="searchInput" placeholder="Search a book" />
+          <button class="btn searchBtn" onclick="rechercher()">Search</button>
+        </div>
+      </div>
+      <div class="imageContainer">
+        <img src="{{ url_for('static', filename='images/50.jpg') }}" alt="Landing Image" />
+      </div>
+    </div>
+  </div>
+
+  <div class="trendingContainer" style="max-width: 1300px; margin: auto; padding: 0 16px;">
+    <div class="sectionHeader">
+      <span>Trending</span>
+      <h1>Trending Books</h1>
+    </div>
+    <div class="trendingGrid">
+      {% for livre in livres[:5] %}
+      <div class="card" onclick="window.location.href='{{ url_for('detail_livre', livre_id=livre.id) }}'" style="cursor: pointer;">
+        <div class="cardImg">
+          <img src="{{ url_for('static', filename='images/' + livre.image) }}" alt="{{ livre.titre }}" />
+        </div>
+        <div class="cardInfo">
+          <p class="genre">{{ livre.genre }}</p>
+          <h3>{{ livre.titre }}</h3>
+          <p style="font-size: 13px; color: #777; margin: 4px 0;">{{ livre.auteur }}</p>
+          <p class="price">
+            {% if livre.discount_percentage > 0 %}
+              <span style="text-decoration: line-through; color: #999; font-size: 14px;">${{ "%.2f"|format(livre.prix) }}</span>
+              ${{ "%.2f"|format(livre.prix_avec_remise()) }}
+              <span style="color: #ff6b6b; font-size: 12px;">(-{{ livre.discount_percentage }}%)</span>
+            {% else %}
+              ${{ "%.2f"|format(livre.prix) }}
+            {% endif %}
+          </p>
+          <div class="stars">
+            {% set note_moyenne = livre.calculer_note_moyenne() %}
+            {% for i in range(5) %}
+              {% if i < note_moyenne %}⭐{% else %}☆{% endif %}
+            {% endfor %}
+            {% if livre.avis|length > 0 %}
+              <span style="font-size: 12px; color: #777;">({{ livre.avis|length }})</span>
+            {% endif %}
+          </div>
+          {% if livre.stock > 0 %}
+            <p style="font-size: 12px; color: green; margin: 4px 0;" id="stock-{{ livre.id }}">Stock: {{ livre.stock }}</p>
+            <button class="btn buyBtn" onclick="event.stopPropagation(); addToCart({{ livre.id }}, '{{ livre.titre }}')">Buy Now</button>
+          {% else %}
+            <p style="font-size: 12px; color: red; margin: 4px 0;" id="stock-{{ livre.id }}">Out of Stock</p>
+            <button class="btn buyBtn" style="background: #ccc; cursor: not-allowed;" disabled onclick="event.stopPropagation();">Buy Now</button>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="bestSellersContainer" style="max-width: 1300px; margin: auto; padding: 0 16px;">
+    <div class="sectionHeader">
+      <span>Popular</span>
+      <h1>Best Sellers</h1>
+    </div>
+    <div class="bestSellersScroll">
+      {% for livre in livres %}
+      <div class="card" onclick="window.location.href='{{ url_for('detail_livre', livre_id=livre.id) }}'" style="cursor: pointer;">
+        <div class="cardImg">
+          <img src="{{ url_for('static', filename='images/' + livre.image) }}" alt="{{ livre.titre }}" />
+        </div>
+        <div class="cardInfo">
+          <p class="genre">{{ livre.genre }}</p>
+          <h3>{{ livre.titre }}</h3>
+          <p style="font-size: 13px; color: #777;">{{ livre.auteur }}</p>
+          <p class="price">
+            {% if livre.discount_percentage > 0 %}
+              <span style="text-decoration: line-through; color: #999; font-size: 14px;">${{ "%.2f"|format(livre.prix) }}</span>
+              ${{ "%.2f"|format(livre.prix_avec_remise()) }}
+              <span style="color: #ff6b6b; font-size: 12px;">(-{{ livre.discount_percentage }}%)</span>
+            {% else %}
+              ${{ "%.2f"|format(livre.prix) }}
+            {% endif %}
+          </p>
+          {% if livre.stock > 0 %}
+            <p style="font-size: 11px; color: green;">Available: {{ livre.stock }}</p>
+          {% else %}
+            <p style="font-size: 11px; color: red;">Out of Stock</p>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="categoryContainer" style="max-width: 1300px; margin: auto; padding: 0 16px;">
+    <div class="sectionHeader">
+      <span>Top Category</span>
+      <h1>Top Categories</h1>
+    </div>
+    <div class="categoryGrid">
+      <div class="categoryCard"><img src="{{ url_for('static', filename='images/7.png') }}" alt="Poetry" />
+        <h3>Poetry</h3>
+        <p class="price">$45</p>
+      </div>
+      <div class="categoryCard"><img src="{{ url_for('static', filename='images/9.png') }}" alt="Romance" />
+        <h3>Romance</h3>
+        <p class="price">$49.99</p>
+      </div>
+      <div class="categoryCard"><img src="{{ url_for('static', filename='images/10.png') }}" alt="Psychology" />
+        <h3>Psychology</h3>
+        <p class="price">$30</p>
+      </div>
+      <div class="categoryCard"><img src="{{ url_for('static', filename='images/13.png') }}" alt="Romance" />
+        <h3>Romance</h3>
+        <p class="price">$40</p>
+      </div>
+      <div class="categoryCard"><img src="{{ url_for('static', filename='images/14.png') }}" alt="Fantasy" />
+        <h3>Fantasy</h3>
+        <p class="price">$70</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footerContainer">
+    <div class="footer">
+      <p>&copy; 2025 Book Store. All rights reserved.</p>
+      <div class="footerLinks">
+        <a href="#">Privacy Policy</a> |
+        <a href="#">Terms</a> |
+        <a href="#">About Us</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function rechercher() {
+      var terme = document.getElementById('searchInput').value;
+      if (terme.trim()) {
+        window.location.href = '{{ url_for("recherche") }}?q=' + encodeURIComponent(terme);
+      }
+    }
+    
+    document.getElementById('searchInput').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        rechercher();
+      }
+    });
+
+    // Add to cart function - VERSION FINALE AVEC GESTION BACKEND
+    function addToCart(livreId, titreLivre) {
+      // Vérification côté client d'abord
+      {% if not session.user_id %}
+        showPopup('⚠️ Veuillez vous connecter pour ajouter au panier', 'info');
+        setTimeout(function() {
+          window.location.href = '{{ url_for("connexion") }}';
+        }, 2000);
+        return;
+      {% elif session.user_type != 'utilisateur' %}
+        showPopup('⚠️ Les administrateurs ne peuvent pas acheter', 'error');
+        return;
+      {% endif %}
+
+      // Si connecté, tenter d'ajouter au panier
+      console.log('Ajout au panier du livre:', livreId);
+      
+      fetch('{{ url_for("ajouter_panier_ajax") }}', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ livre_id: livreId })
+      })
+      .then(response => {
+        // Vérifier si erreur 401 (non authentifié)
+        if (response.status === 401) {
+          return response.json().then(data => {
+            showPopup(data.message || 'Veuillez vous connecter', 'info');
+            setTimeout(function() {
+              window.location.href = '{{ url_for("connexion") }}';
+            }, 2000);
+            throw new Error('Non authentifié');
+          });
+        }
+        // Vérifier si erreur 403 (accès refusé)
+        if (response.status === 403) {
+          return response.json().then(data => {
+            showPopup(data.message || 'Accès refusé', 'error');
+            throw new Error('Accès refusé');
+          });
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (data.success) {
+          showPopup(data.message, 'success');
+          // Update stock display
+          const stockElement = document.getElementById('stock-' + livreId);
+          if (stockElement && data.new_stock !== undefined) {
+            if (data.new_stock > 0) {
+              stockElement.textContent = 'Stock: ' + data.new_stock;
+              stockElement.style.color = 'green';
+            } else {
+              stockElement.textContent = 'Out of Stock';
+              stockElement.style.color = 'red';
+              // Disable button
+              const button = stockElement.nextElementSibling;
+              if (button) {
+                button.disabled = true;
+                button.style.background = '#ccc';
+                button.style.cursor = 'not-allowed';
+              }
+            }
+          }
+        } else {
+          showPopup(data.message, 'error');
+        }
+      })
+      .catch(error => {
+        // Ne pas afficher d'erreur si c'est une redirection
+        if (error.message !== 'Non authentifié' && error.message !== 'Accès refusé') {
+          console.error('Erreur:', error);
+          showPopup('Une erreur est survenue', 'error');
+        }
+      });
+    }
+
+    // Show popup notification
+    function showPopup(message, category) {
+      // Remove existing popup if any
+      const existingPopup = document.getElementById('popupNotification');
+      const existingOverlay = document.getElementById('popupOverlay');
+      if (existingPopup) existingPopup.remove();
+      if (existingOverlay) existingOverlay.remove();
+
+      // Create overlay
+      const overlay = document.createElement('div');
+      overlay.className = 'popup-overlay';
+      overlay.id = 'popupOverlay';
+      overlay.style.display = 'block'; // Force l'affichage
+
+      // Create popup
+      const popup = document.createElement('div');
+      popup.className = 'popup-notification ' + category;
+      popup.id = 'popupNotification';
+      popup.style.display = 'block'; // Force l'affichage
+      popup.innerHTML = '<button class="close-btn" onclick="closePopup()">&times;</button><p>' + message + '</p>';
+
+      document.body.appendChild(overlay);
+      document.body.appendChild(popup);
+
+      // Pour les messages de connexion, ne pas auto-fermer (la redirection le fera)
+      if (category !== 'info') {
+        setTimeout(closePopup, 2000);
+      }
+    }
+
+    // Close popup function
+    function closePopup() {
+      const popup = document.getElementById('popupNotification');
+      const overlay = document.getElementById('popupOverlay');
+      if (popup) popup.remove();
+      if (overlay) overlay.remove();
+    }
+
+    // Auto-close popup after 1 second (for server-side flash messages)
+    window.addEventListener('DOMContentLoaded', function() {
+      const popup = document.getElementById('popupNotification');
+      if (popup) {
+        setTimeout(closePopup, 1000);
+      }
+    });
+
+    // Close popup when clicking overlay
+    const overlay = document.getElementById('popupOverlay');
+    if (overlay) {
+      overlay.addEventListener('click', closePopup);
+    }
+
+    // Prevent scroll to top when popup appears
+    if (window.location.hash === '') {
+      history.scrollRestoration = 'manual';
+    }
+  </script>
+</body>
+</html>

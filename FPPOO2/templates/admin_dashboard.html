@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <title>Dashboard Admin - BOOK STORE</title>
+</head>
+
+<body>
+  <div class="headerContainer">
+    <div class="header">
+      <a href="{{ url_for('index') }}" class="logo">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="logo" />
+      </a>
+      <div class="headerLinks">
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('admin_ajouter_livre') }}">Ajouter Livre</a>
+        <a href="{{ url_for('deconnexion') }}">Déconnexion</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="landingPageContainer">
+    <div class="landingPage">
+      <div class="leftSide">
+        <h1 class="slogan">Dashboard Administrateur</h1>
+        <p class="description">Gérez votre bibliothèque</p>
+      </div>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="popup-overlay" id="popupOverlay"></div>
+        <div class="popup-notification {{ category }}" id="popupNotification">
+          <button class="close-btn" onclick="closePopup()">&times;</button>
+          <p>{{ message }}</p>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div style="max-width: 1300px; margin: 40px auto; padding: 0 16px;">
+    <div style="text-align: center; margin-bottom: 30px;">
+      <button class="btn" onclick="window.location.href='{{ url_for('admin_ajouter_livre') }}'" style="padding: 12px 30px; font-size: 16px;">
+        ➕ Ajouter un nouveau livre
+      </button>
+    </div>
+
+    <h2 style="text-align: center; margin-bottom: 30px; color: var(--primary);">Liste des Livres</h2>
+
+    <div style="overflow-x: auto;">
+      <table class="admin-table" style="width: 100%; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.08);">
+        <thead style="background: var(--primary); color: #fff;">
+          <tr>
+            <th style="padding: 15px; text-align: left; font-weight: 600;">ID</th>
+            <th style="padding: 15px; text-align: left; font-weight: 600;">Titre</th>
+            <th style="padding: 15px; text-align: left; font-weight: 600;">Auteur</th>
+            <th style="padding: 15px; text-align: left; font-weight: 600;">Genre</th>
+            <th style="padding: 15px; text-align: left; font-weight: 600;">Prix</th>
+            <th style="padding: 15px; text-align: left; font-weight: 600;">Remise</th>
+            <th style="padding: 15px; text-align: left; font-weight: 600;">Prix Final</th>
+            <th style="padding: 15px; text-align: left; font-weight: 600;">Stock</th>
+            <th style="padding: 15px; text-align: center; font-weight: 600;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for livre in livres %}
+          <tr style="border-bottom: 1px solid #eee;">
+            <td style="padding: 12px;">{{ livre.id }}</td>
+            <td style="padding: 12px; font-weight: 600;">{{ livre.titre }}</td>
+            <td style="padding: 12px;">{{ livre.auteur }}</td>
+            <td style="padding: 12px;"><span style="background: #e3f2fd; padding: 4px 10px; border-radius: 12px; font-size: 12px;">{{ livre.genre }}</span></td>
+            <td style="padding: 12px; color: var(--accent); font-weight: 600;">{{ "%.2f"|format(livre.prix) }}€</td>
+            <td style="padding: 12px;">
+              {% if livre.discount_percentage > 0 %}
+                <span style="color: #ff6b6b; font-weight: 600;">{{ livre.discount_percentage }}%</span>
+              {% else %}
+                <span style="color: #666;">0%</span>
+              {% endif %}
+            </td>
+            <td style="padding: 12px; color: var(--primary); font-weight: 600;">
+              {% if livre.discount_percentage > 0 %}
+                {{ "%.2f"|format(livre.prix_avec_remise()) }}€
+              {% else %}
+                {{ "%.2f"|format(livre.prix) }}€
+              {% endif %}
+            </td>
+            <td style="padding: 12px;">
+              {% if livre.stock > 0 %}
+                <span style="color: green; font-weight: 600;">{{ livre.stock }}</span>
+              {% else %}
+                <span style="color: red; font-weight: 600;">0</span>
+              {% endif %}
+            </td>
+            <td class="actions-cell" style="padding: 12px; text-align: center; min-width: 180px;">
+              <div style="display: flex; flex-direction: column; gap: 4px; align-items: center;">
+                <button onclick="window.location.href='{{ url_for('admin_modifier_livre', livre_id=livre.id) }}'" style="background: #28a745; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; width: 100%; max-width: 140px;">
+                  ✏️ Modifier
+                </button>
+                <button onclick="window.location.href='{{ url_for('admin_ajouter_remise', livre_id=livre.id) }}'" style="background: #ffc107; color: #000; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; width: 100%; max-width: 140px;">
+                  💰 Remise
+                </button>
+                <button onclick="if(confirm('Supprimer ce livre?')) window.location.href='{{ url_for('admin_supprimer_livre', livre_id=livre.id) }}'" style="background: var(--accent); color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; width: 100%; max-width: 140px;">
+                  🗑️ Supprimer
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footerContainer">
+    <div class="footer">
+      <p>&copy; 2025 Book Store. Tous droits réservés.</p>
+    </div>
+  </div>
+
+  <script>
+    function closePopup() {
+      const popup = document.getElementById('popupNotification');
+      const overlay = document.getElementById('popupOverlay');
+      if (popup) popup.remove();
+      if (overlay) overlay.remove();
+    }
+
+    // Auto-close popup after 1 second (for server-side flash messages)
+    window.addEventListener('DOMContentLoaded', function() {
+      const popup = document.getElementById('popupNotification');
+      if (popup) {
+        setTimeout(closePopup, 1000);
+      }
+    });
+
+    // Close popup when clicking overlay
+    const overlay = document.getElementById('popupOverlay');
+    if (overlay) {
+      overlay.addEventListener('click', closePopup);
+    }
+
+    // Prevent scroll to top when popup appears
+    if (window.location.hash === '') {
+      history.scrollRestoration = 'manual';
+    }
+  </script>
+</body>
+</html>

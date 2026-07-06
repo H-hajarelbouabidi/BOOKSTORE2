@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <title>{{ livre.titre }} - BOOK STORE</title>
+</head>
+
+<body>
+  <div class="headerContainer">
+    <div class="header">
+      <a href="{{ url_for('index') }}" class="logo">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="logo" />
+      </a>
+      <div class="headerLinks">
+        <a href="{{ url_for('index') }}">Home</a>
+        {% if session.user_id %}
+          {% if session.user_type == 'utilisateur' %}
+            <a href="{{ url_for('panier') }}">Cart</a>
+            <a href="{{ url_for('profil') }}">Profile</a>
+          {% endif %}
+          <button class="btn" onclick="window.location.href='{{ url_for('deconnexion') }}'">Sign Out</button>
+        {% else %}
+          <button class="btn" onclick="window.location.href='{{ url_for('connexion') }}'">Sign In</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="popup-overlay" id="popupOverlay"></div>
+        <div class="popup-notification {{ category }}" id="popupNotification">
+          <button class="close-btn" onclick="closePopup()">&times;</button>
+          <p>{{ message }}</p>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div style="max-width: 1200px; margin: 40px auto; padding: 0 16px;">
+    <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 40px; margin-bottom: 60px;">
+
+      <!-- Image du livre -->
+      <div>
+        <img src="{{ url_for('static', filename='images/' + livre.image) }}" alt="{{ livre.titre }}"
+             style="width: 100%; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,0.12);" />
+      </div>
+
+      <!-- Informations du livre -->
+      <div>
+        <span style="display: inline-block; padding: 6px 15px; background: var(--secondary); color: var(--primary); border-radius: 20px; font-size: 13px; font-weight: 600; margin-bottom: 15px;">
+          {{ livre.genre }}
+        </span>
+
+        <h1 style="font-size: 36px; margin: 0 0 10px 0; color: var(--text-dark);">{{ livre.titre }}</h1>
+        <p style="font-size: 18px; color: #777; margin: 0 0 20px 0;">by {{ livre.auteur }}</p>
+
+        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 25px;">
+          <div class="stars" style="font-size: 20px;">
+            {% set note_moyenne = livre.calculer_note_moyenne() %}
+            {% for i in range(5) %}
+              {% if i < note_moyenne %}⭐{% else %}☆{% endif %}
+            {% endfor %}
+          </div>
+          <span style="color: #777; font-size: 15px;">
+            {{ "%.1f"|format(note_moyenne) }} / 5 ({{ livre.avis|length }} reviews)
+          </span>
+        </div>
+
+        <div style="background: var(--secondary); padding: 25px; border-radius: 12px; margin-bottom: 25px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <span style="font-size: 18px; color: #777;">Price:</span>
+            {% if livre.discount_percentage > 0 %}
+              <div style="text-align: right;">
+                <span style="font-size: 24px; text-decoration: line-through; color: #999;">${{ "%.2f"|format(livre.prix) }}</span><br>
+                <span style="font-size: 32px; font-weight: 700; color: var(--accent);">${{ "%.2f"|format(livre.prix_avec_remise()) }}</span>
+                <span style="font-size: 14px; color: #ff6b6b; font-weight: 600;">(-{{ livre.discount_percentage }}%)</span>
+              </div>
+            {% else %}
+              <span style="font-size: 32px; font-weight: 700; color: var(--accent);">${{ "%.2f"|format(livre.prix) }}</span>
+            {% endif %}
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 16px; color: #777;">Availability:</span>
+            {% if livre.stock > 0 %}
+              <span style="font-size: 16px; font-weight: 600; color: green;">In Stock ({{ livre.stock }} available)</span>
+            {% else %}
+              <span style="font-size: 16px; font-weight: 600; color: red;">Out of Stock</span>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if session.user_id and session.user_type == 'utilisateur' %}
+          {% if livre.stock > 0 %}
+            <button class="btn" onclick="window.location.href='{{ url_for('ajouter_panier', livre_id=livre.id) }}'"
+                    style="width: 100%; padding: 15px; font-size: 16px; text-transform: uppercase;">
+              🛒 Add to Cart
+            </button>
+          {% else %}
+            <button class="btn" disabled style="width: 100%; padding: 15px; font-size: 16px; background: #ccc; cursor: not-allowed;">
+              Out of Stock
+            </button>
+          {% endif %}
+        {% else %}
+          <button class="btn" onclick="window.location.href='{{ url_for('connexion') }}'"
+                  style="width: 100%; padding: 15px; font-size: 16px; text-transform: uppercase;">
+            Sign In to Purchase
+          </button>
+        {% endif %}
+
+        <div style="margin-top: 30px; padding: 20px; background: #fff3cd; border-radius: 8px; border-left: 4px solid #ffc107;">
+          <p style="margin: 0; font-size: 14px; color: #856404;">
+            📦 <strong>Free delivery</strong> on orders over $50 •
+            ↩️ <strong>30-day return</strong> policy •
+            🔒 <strong>Secure payment</strong>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section Avis -->
+    <div style="background: #fff; padding: 40px; border-radius: 16px; box-shadow: 0 6px 20px rgba(0,0,0,0.06);">
+      <h2 style="color: var(--primary); margin-bottom: 30px; font-size: 28px;">Customer Reviews</h2>
+
+      {% if livre.avis %}
+        <div style="margin-bottom: 40px;">
+          {% for avis in livre.avis %}
+            <div style="padding: 25px; background: var(--secondary); border-radius: 12px; margin-bottom: 20px;">
+              <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px;">
+                <div>
+                  <h4 style="margin: 0 0 5px 0; font-size: 16px; color: var(--text-dark);">{{ avis.nom_utilisateur }}</h4>
+                  <div class="stars">
+                    {% for i in range(5) %}
+                      {% if i < avis.note %}⭐{% else %}☆{% endif %}
+                    {% endfor %}
+                  </div>
+                </div>
+                <span style="font-size: 13px; color: #777;">{{ avis.date.strftime('%d/%m/%Y') }}</span>
+              </div>
+              <p style="margin: 15px 0 0 0; line-height: 1.6; color: #555;">{{ avis.commentaire }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="text-align: center; color: #777; padding: 40px 0;">No reviews yet. Be the first to review this book!</p>
+      {% endif %}
+
+      <!-- Formulaire d'ajout d'avis -->
+      {% if session.user_id and session.user_type == 'utilisateur' %}
+        <div style="border-top: 2px solid #f0f0f0; padding-top: 30px; margin-top: 30px;">
+          <h3 style="color: var(--primary); margin-bottom: 20px; font-size: 22px;">Write a Review</h3>
+
+          <form method="POST" action="{{ url_for('ajouter_avis', livre_id=livre.id) }}">
+            <div style="margin-bottom: 20px;">
+              <label style="display: block; margin-bottom: 10px; color: #777; font-weight: 600;">Your Rating *</label>
+              <div style="display: flex; gap: 10px;">
+                <label style="cursor: pointer;">
+                  <input type="radio" name="note" value="1" required style="margin-right: 5px;" /> 1⭐
+                </label>
+                <label style="cursor: pointer;">
+                  <input type="radio" name="note" value="2" style="margin-right: 5px;" /> 2⭐
+                </label>
+                <label style="cursor: pointer;">
+                  <input type="radio" name="note" value="3" style="margin-right: 5px;" /> 3⭐
+                </label>
+                <label style="cursor: pointer;">
+                  <input type="radio" name="note" value="4" style="margin-right: 5px;" /> 4⭐
+                </label>
+                <label style="cursor: pointer;">
+                  <input type="radio" name="note" value="5" checked style="margin-right: 5px;" /> 5⭐
+                </label>
+              </div>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+              <label style="display: block; margin-bottom: 10px; color: #777; font-weight: 600;">Your Review *</label>
+              <textarea name="commentaire" required rows="5" placeholder="Share your thoughts about this book..."
+                        style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; resize: vertical;"></textarea>
+            </div>
+
+            <button type="submit" class="btn" style="padding: 12px 30px;">Submit Review</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="footerContainer">
+    <div class="footer">
+      <p>&copy; 2025 Book Store. All rights reserved.</p>
+      <div class="footerLinks">
+        <a href="#">Privacy Policy</a> |
+        <a href="#">Terms</a> |
+        <a href="#">About Us</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function closePopup() {
+      const popup = document.getElementById('popupNotification');
+      const overlay = document.getElementById('popupOverlay');
+      if (popup) popup.remove();
+      if (overlay) overlay.remove();
+    }
+
+    // Auto-close popup after 1 second (for server-side flash messages)
+    window.addEventListener('DOMContentLoaded', function() {
+      const popup = document.getElementById('popupNotification');
+      if (popup) {
+        setTimeout(closePopup, 1000);
+      }
+    });
+
+    // Close popup when clicking overlay
+    const overlay = document.getElementById('popupOverlay');
+    if (overlay) {
+      overlay.addEventListener('click', closePopup);
+    }
+
+    // Prevent scroll to top when popup appears
+    if (window.location.hash === '') {
+      history.scrollRestoration = 'manual';
+    }
+  </script>
+</body>
+</html>

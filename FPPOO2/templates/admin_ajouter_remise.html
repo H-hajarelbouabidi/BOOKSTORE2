@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <title>Ajouter une Remise - BOOK STORE</title>
+</head>
+
+<body>
+  <div class="headerContainer">
+    <div class="header">
+      <a href="{{ url_for('index') }}" class="logo">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="logo" />
+      </a>
+      <div class="headerLinks">
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('deconnexion') }}">Déconnexion</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="landingPageContainer">
+    <div class="landingPage">
+      <div class="leftSide">
+        <h1 class="slogan">Ajouter une Remise</h1>
+        <p class="description">Appliquez une remise sur le livre</p>
+      </div>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="popup-overlay" id="popupOverlay"></div>
+        <div class="popup-notification {{ category }}" id="popupNotification">
+          <button class="close-btn" onclick="closePopup()">&times;</button>
+          <p>{{ message }}</p>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div class="formContainer" style="max-width: 600px; margin: 40px auto;">
+    <div style="background: #fff; padding: 20px; border-radius: 16px; box-shadow: 0 6px 20px rgba(0,0,0,0.06); margin-bottom: 20px;">
+      <h3 style="color: var(--primary); margin-bottom: 10px;">{{ livre.titre }}</h3>
+      <p><strong>Auteur:</strong> {{ livre.auteur }}</p>
+      <p><strong>Prix actuel:</strong> {{ "%.2f"|format(livre.prix) }} €</p>
+      {% if livre.discount_percentage > 0 %}
+        <p><strong>Remise actuelle:</strong> {{ livre.discount_percentage }}%</p>
+        <p><strong>Prix avec remise:</strong> {{ "%.2f"|format(livre.prix_avec_remise()) }} €</p>
+      {% endif %}
+    </div>
+
+    <form method="POST" action="{{ url_for('admin_ajouter_remise', livre_id=livre.id) }}">
+      <h2>Ajouter Remise</h2>
+      <input type="number" name="discount_percentage" placeholder="Pourcentage de remise (0-100)" min="0" max="100" step="0.01" required />
+      <button type="submit" class="btn">Appliquer la remise</button>
+      <button type="button" class="btn" onclick="window.location.href='{{ url_for('admin_dashboard') }}'" style="background: #777; margin-top: 10px;">
+        Retour
+      </button>
+    </form>
+  </div>
+
+  <div class="footerContainer">
+    <div class="footer">
+      <p>&copy; 2025 Book Store. Tous droits réservés.</p>
+    </div>
+  </div>
+
+  <script>
+    function closePopup() {
+      const popup = document.getElementById('popupNotification');
+      const overlay = document.getElementById('popupOverlay');
+      if (popup) popup.remove();
+      if (overlay) overlay.remove();
+    }
+
+    // Auto-close popup after 1 second (for server-side flash messages)
+    window.addEventListener('DOMContentLoaded', function() {
+      const popup = document.getElementById('popupNotification');
+      if (popup) {
+        setTimeout(closePopup, 1000);
+      }
+    });
+
+    // Close popup when clicking overlay
+    const overlay = document.getElementById('popupOverlay');
+    if (overlay) {
+      overlay.addEventListener('click', closePopup);
+    }
+
+    // Prevent scroll to top when popup appears
+    if (window.location.hash === '') {
+      history.scrollRestoration = 'manual';
+    }
+  </script>
+</body>
+</html>
